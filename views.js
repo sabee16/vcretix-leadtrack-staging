@@ -192,7 +192,7 @@ async function detailView(id){
       element.parentElement.querySelector('[data-merge]')?.remove();
       element.after(preview);
     },'Preview merge');
-        const remove=form(
+    const remove=form(
       field('reason','Why are you removing this lead?',{required:true,full:true})+
       '<p class="muted">The lead is hidden from all lists. It stays in the database so it can be restored.</p>',
       async values=>{
@@ -204,7 +204,7 @@ async function detailView(id){
     admin=details('Assign or reassign',actionForm(lead,'assign','Save assignment',fields(
       field('assignee','Intern',{choices:peopleOptions(people,'Choose an intern'),required:true}),field('reason','Assignment reason',{required:true}))))+
       details('Preview duplicate merge',merge)+details('Review milestones',milestones.length?milestones.map(item=>details(item.kind,
-        '<p>'+pill(item.status)+'</p>'+form(fields(field('status','Decision',{choices:['approved','rejected']}),field('reason','Rejection or reversal reason')),post('milestone/'+item.id),'Save decision'))).join('')::empty('No milestone records.'))+details('Delete lead',remove);
+        '<p>'+pill(item.status)+'</p>'+form(fields(field('status','Decision',{choices:['approved','rejected']}),field('reason','Rejection or reversal reason')),post('milestone/'+item.id),'Save decision'))).join(''):empty('No milestone records.'))+details('Delete lead',remove);
   }
   const verify=table(['Milestone','Date','Status','Reason'],milestones.map(x=>[esc(x.kind),esc(date(x.business_day)),pill(x.status==='pending'?'Waiting for admin check':x.status),esc(x.reason)]));
   const proofLinks=proofs.map(x=>`<a class="button small" href="#" data-download="media/${x.id}" target="_blank" rel="noreferrer">${esc(x.label||x.purpose)}</a>`).join(' ');

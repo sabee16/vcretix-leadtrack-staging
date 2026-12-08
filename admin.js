@@ -29,7 +29,7 @@ async function overview(){
     attendance.map(person=>details(person.name+' · Daily breakdown',table(['Date (IST)','Sign-in','Leads generated','Qualified'],person.work.map(day=>[
       esc(date(day.day)),day.signed_in?pill('Signed in'):'—',esc(day.generated),esc(person.days.find(row=>row.day===day.day)?.qualified??0)
     ])))).join('')) : '';
-  return heading('Overview','Track your team, follow-ups and sales pipeline.',link('Team targets','/targets')+link('Add lead','/add','primary'))+stack(
+  return heading('Overview','Track your team, follow-ups and sales pipeline.',link('Team targets','/targets')+link('Review approvals','/approvals','primary'))+stack(
     '<div class="overview-period">'+details('Reporting period · '+date(data.from)+' to '+date(data.to),filters)+'</div>',
     panel('Performance snapshot',metrics(['New leads',data.newLeads],['Qualifying leads',data.qualified],['Target progress',sum('total')?sum('qualified')+'/'+sum('total'):'—',pct(sum('qualified'),sum('total'))],
       ['Outreach attempts',data.attempts],['Approved demos',award('demo')],['Approved meetings',award('meeting')],['Verified wins',award('won')],['Pending reviews',data.tasks])),

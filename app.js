@@ -460,6 +460,14 @@ app.addEventListener('click',async event=>{
     if(event.target.closest('[data-logout]'))await logout();
     if(event.target.closest('[data-retry]'))await refreshSession();
     if(event.target.closest('[data-print]'))window.print();
+    const del=event.target.closest('[data-delete-lead]');
+    if(del&&user?.role==='admin'){
+      const reason=(prompt('Delete "'+del.dataset.brand+'"? Interns will no longer see it.\n\nWhy are you removing this lead?')||'').trim();
+      if(!reason){notify('Delete cancelled. A reason is required.');return;}
+      del.disabled=true;
+      try{await api('leads/'+del.dataset.deleteLead+'/delete',{reason});notify('Lead removed.');await go('/leads',true);}
+      catch(error){del.disabled=false;notify(error.message||'Delete failed.');}
+    }
     const alert=event.target.closest('[data-alert]');
     if(alert){await api('alerts/'+alert.dataset.alert,{});await reload();}
   }catch(error){notify(error.message);}

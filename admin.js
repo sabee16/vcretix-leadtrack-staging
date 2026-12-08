@@ -29,17 +29,17 @@ async function overview(){
     attendance.map(person=>details(person.name+' · Daily breakdown',table(['Date (IST)','Sign-in','Leads generated','Qualified'],person.work.map(day=>[
       esc(date(day.day)),day.signed_in?pill('Signed in'):'—',esc(day.generated),esc(person.days.find(row=>row.day===day.day)?.qualified??0)
     ])))).join('')) : '';
-  return heading('Overview','Lead operations and sales performance',link('Team targets','/targets')+link('Add lead','/add','primary'))+stack(
-    panel('Needs action',needs),panel('Team progress',table(['Intern','Score','Qualified / target','Points','Overdue'],data.performance.map(x=>{const od=data.followup.filter(f=>f.assignee===x.id&&f.queue==='Overdue').length,s=perfScore({qualified:x.qualified,total:x.total,overdue:od});return [link(x.name,'/performance?person='+x.id,'quiet'),`<span class="scorebar" title="Score ${s}/100"><i style="width:${s}%"></i><b>${s}</b></span>`,esc(x.qualified+' / '+x.total),esc(x.points),esc(od)];}))),details('Reporting period',filters),attendancePanel,
-    metrics(['New leads',data.newLeads],['Qualifying leads',data.qualified],['Target progress',sum('total')?sum('qualified')+'/'+sum('total'):'—',pct(sum('qualified'),sum('total'))],
-      ['Outreach attempts',data.attempts],['Approved demos',award('demo')],['Approved meetings',award('meeting')],['Verified wins',award('won')],['Pending reviews',data.tasks]),
+  return heading('Overview','Track your team, follow-ups and sales pipeline.',link('Team targets','/targets')+link('Add lead','/add','primary'))+stack(
+    '<div class="overview-period">'+details('Reporting period · '+date(data.from)+' to '+date(data.to),filters)+'</div>',
+    panel('Performance snapshot',metrics(['New leads',data.newLeads],['Qualifying leads',data.qualified],['Target progress',sum('total')?sum('qualified')+'/'+sum('total'):'—',pct(sum('qualified'),sum('total'))],
+      ['Outreach attempts',data.attempts],['Approved demos',award('demo')],['Approved meetings',award('meeting')],['Verified wins',award('won')],['Pending reviews',data.tasks])),
+    '<div class="overview-priorities">'+panel('Needs action',needs)+panel('Team progress',table(['Intern','Score','Qualified / target','Completion','Points','Overdue'],data.performance.map(x=>{const od=data.followup.filter(f=>f.assignee===x.id&&f.queue==='Overdue').length,s=perfScore({qualified:x.qualified,total:x.total,overdue:od});return [link(x.name,'/performance?person='+x.id,'quiet'),`<span class="scorebar" title="Score ${s}/100"><i style="width:${s}%"></i><b>${s}</b></span>`,esc(x.qualified+' / '+x.total),esc(pct(x.qualified,x.total)),esc(x.points),esc(od)];})))+'</div>',
+    panel('Pipeline and lead activity',`<div class="grid">${panel('Pipeline by stage',bars(data.stages,'Pipeline by stage'))}${panel('Daily qualifying leads',bars([...trend].slice(-12).map(([day,count])=>({label:date(day),count})),'Trend'))}${panel('By niche',bars(data.niches,'Leads by niche'))}${panel('By location',bars(data.locations,'Leads by location'))}</div>`),
+    attendancePanel,
     details('More performance metrics',metrics(['Follow-ups due',data.followup.filter(x=>['Due Today','Overdue'].includes(x.queue)).length],['Completed follow-ups',data.followup.filter(x=>x.queue==='Completed').length],
       ['Overdue',data.followup.filter(x=>x.queue==='Overdue').length],['Lead completeness',pct(data.complete,data.leadCount)],['Hot or warm',pct(data.hotWarm,data.leadCount)],
       ['Qualifying to demo',pct(award('demo'),data.qualified)],['Demo to meeting',pct(award('meeting'),award('demo'))])),
-    `<div class="grid">${panel('Pipeline by stage',bars(data.stages,'Pipeline by stage'))}${panel('Daily qualifying leads',bars([...trend].slice(-12).map(([day,count])=>({label:date(day),count})),'Trend'))}${panel('By niche',bars(data.niches,'Leads by niche'))}${panel('By location',bars(data.locations,'Leads by location'))}</div>`,
-    panel('Outreach outcomes',table(['Outcome','Attempts'],data.efforts.map(x=>[esc(x.outcome),esc(x.count)]))),
-    panel('Intern performance',table(['Intern','Target-day credits','Completion','Net points'],data.performance.map(x=>[
-      `<a data-route href="${appUrl('/performance?person='+x.id)}">${esc(x.name)}</a>`,esc(x.qualified+'/'+x.total),esc(pct(x.qualified,x.total)),esc(x.points)]))));
+    details('Outreach outcomes',table(['Outcome','Attempts'],data.efforts.map(x=>[esc(x.outcome),esc(x.count)]))));
 }
 function account(row){
   const actions={pending:[['active','Approve'],['rejected','Reject']],active:[['inactive','Deactivate']],inactive:[['active','Reactivate']]};
@@ -48,7 +48,7 @@ function account(row){
   const reset=form('',async(values,element)=>{
     tokenForm(element,'/recover',await api('intern/'+row.id+'/recovery',values));
   },'Create reset link');
-  return details(row.name+' · '+row.status+' · '+row.leads+' leads',info(Object.entries(profileFields).map(([key,label])=>[label,esc(row[key]??row.profile[key])]))+
+  return details(row.name+' · '+row.leads+' leads','<div class="actions">'+pill(row.status)+'</div>'+info(Object.entries(profileFields).map(([key,label])=>[label,esc(row[key]??row.profile[key])]))+
     (row.profile.photo?`<a class="button small" href="#" data-download="media/${Number(row.profile.photo)}" target="_blank" rel="noreferrer">Open photo</a>`:'')+
     (row.reason?`<p class="muted">${esc(row.reason)}</p>`:'')+decisions+reset);
 }

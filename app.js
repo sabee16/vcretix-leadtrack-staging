@@ -26,7 +26,11 @@ export const empty = text => `<div class="empty">${esc(text)}</div>`;
 export const panel = (title,html) => `<section class="panel"><h2>${esc(title)}</h2>${html}</section>`;
 export const stack = (...parts) => `<div class="stack">${parts.join('')}</div>`;
 export const details = (title,html,open=false) => `<details${open?' open':''}><summary>${esc(title)}</summary>${html}</details>`;
-export const pill = (value,strong=false) => `<span class="pill${strong?' dark':''}">${esc(value)}</span>`;
+const statusTones = new Map([['approved','approved'],['rejected','rejected'],['not approved','rejected'],['pending','pending'],['waiting for admin check','pending']]);
+export const pill = (value,strong=false) => {
+  const tone=statusTones.get(String(value).trim().toLowerCase());
+  return `<span class="pill${tone?' status-'+tone:strong?' dark':''}">${esc(value)}</span>`;
+};
 export const metrics = (...rows) => `<div class="metrics">${rows.map(([label,value,sub])=>`<div class="metric"><span>${esc(label)}</span><strong>${esc(value)}</strong>${sub?`<small>${esc(sub)}</small>`:''}</div>`).join('')}</div>`;
 export const table = (names,rows,message='No records in this view.') => rows.length ? `<div class="table-wrap"><div class="scroll" tabindex="0" role="region" aria-label="${esc(names.join(', '))}"><table><thead><tr>${names.map(x=>`<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${cell??'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : empty(message);
 export const info = rows => `<dl class="definition">${rows.map(([label,data])=>`<dt>${esc(label)}</dt><dd>${data||'—'}</dd>`).join('')}</dl>`;
@@ -128,14 +132,16 @@ function auth(route){
 }
 const nav={
   admin:[['Overview','overview'],['All Leads','leads'],['Demos','demos'],['Sales & products','sales'],['Follow-ups','queue'],['Interns','interns'],['Approvals','approvals'],['Targets & Points','targets'],
-    ['Reports','reports'],['Import & Export','transfer'],['Settings','settings']],
-  intern:[['Today','today'],['Leads','leads'],['Add','add'],['Me','me']]
+    ['Reports','reports'],['Import & Export','transfer'],['Settings','settings'],['Leaderboard','leaderboard'],['Notifications','notifications']],
+  intern:[['Today','today'],['My leads','leads'],['Add lead','add'],['Follow-ups','queue'],['My performance','performance'],['Leaderboard','leaderboard'],['Notifications','notifications'],['My profile','profile'],['Account settings','account'],['Me','me']]
 };
-const adminGroups=[['Work',['overview','leads','queue']],['Sales',['demos','sales']],['Team',['interns','approvals','targets']],['Admin',['reports','transfer','settings']]];
-const openGroups=new Set(['Work']);
+const adminGroups=[['Work',['overview','leads','queue','notifications']],['Sales',['demos','sales']],['Team',['interns','approvals','targets','leaderboard']],['Admin',['reports','transfer','settings']]];
+const internGroups=[['Outreach',['today','leads','add','queue']],['Performance',['performance','leaderboard']],['Account',['notifications','profile','account']]];
+const openGroups=new Set(adminGroups.map(([group])=>group));
 function navHtml(current){
   const item=([label,key])=>`<a data-route href="${appUrl('/'+key)}"${current(key)?' aria-current="page"':''}>${esc(label)}</a>`;
-  if(user.role!=='admin')return nav.intern.map(item).join('');
+  if(user.role!=='admin')return internGroups.map(([group,keys])=>
+    '<section class="nav-section"><h2>'+esc(group)+'</h2>'+nav.intern.filter(([,key])=>keys.includes(key)).map(item).join('')+'</section>').join('');
   return adminGroups.map(([group,keys])=>{
     const rows=keys.map(k=>nav.admin.find(([,key])=>key===k)).filter(Boolean);
     return `<details class="nav-group" data-group="${group}"${openGroups.has(group)||keys.some(current)?' open':''}><summary>${group}</summary>${rows.map(item).join('')}</details>`;
@@ -154,10 +160,10 @@ app.addEventListener('toggle',event=>{const g=event.target.dataset?.group;if(g)e
 const menuIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
 function shell(route,html){
   const section=route.split('/')[1];
-  const meArea=['queue','performance','leaderboard','profile','account','notifications'];
-  const current=key=>section===key||(user.role==='intern'&&key==='me'&&meArea.includes(section));
-  return `<div class="layout"><aside class="sidebar" id="navigation">${logoBlock()}<nav aria-label="LeadTrack">${navHtml(current)}</nav><div class="workspace-badge"><span class="avatar">${esc(user.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase())}</span><div><strong>${esc(user.name)}</strong><small>${user.role==='admin'?'Administrator':'Intern'}</small></div></div></aside>`+
-    `<div><header class="topbar"><p>${esc((nav[user.role].find(([,key])=>current(key))?.[0])??'LeadTrack')}</p><div class="actions"><a class="button small" data-route aria-label="Notifications" href="${appUrl('/notifications')}"><span aria-hidden="true">&#128276;</span> Notifications</a><button class="button small quiet nav-toggle" type="button" data-menu aria-controls="navigation" aria-expanded="false">${menuIcon} Menu</button><button class="button small quiet" type="button" data-logout>Sign out</button></div></header><main class="content" id="main">${html}</main>${user.role==='intern'?'<nav class="mobile-tabs" aria-label="Quick navigation">'+[['Today','today'],['Leads','leads'],['Add','add'],['Me','me']].map(([l,k])=>link(l,'/'+k,current(k)?'primary':'quiet')).join('')+'</nav>':''}</div></div>`;
+  const current=key=>section===key;
+  const mobileCurrent=key=>current(key)||(key==='me'&&['queue','performance','leaderboard','profile','account','notifications'].includes(section));
+  return `<div class="layout" data-workspace="${user.role}"><aside class="sidebar" id="navigation">${logoBlock()}<nav aria-label="LeadTrack">${navHtml(current)}</nav><div class="workspace-badge"><span class="avatar">${esc(user.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase())}</span><div><strong>${esc(user.name)}</strong><small>${user.role==='admin'?'Administrator':'Intern'}</small></div></div></aside>`+
+    `<div><header class="topbar"><p><span class="workspace-label">${user.role==='admin'?'Admin workspace':'Intern workspace'}</span>${esc((nav[user.role].find(([,key])=>current(key))?.[0])??'LeadTrack')}</p><div class="actions"><a class="button small" data-route aria-label="Notifications" href="${appUrl('/notifications')}">Notifications</a><button class="button small quiet nav-toggle" type="button" data-menu aria-controls="navigation" aria-expanded="false">${menuIcon} Menu</button><button class="button small quiet" type="button" data-logout>Sign out</button></div></header><main class="content" id="main">${html}</main>${user.role==='intern'?'<nav class="mobile-tabs" aria-label="Quick navigation">'+[['Today','today'],['Leads','leads'],['Add','add'],['Me','me']].map(([l,k])=>link(l,'/'+k,mobileCurrent(k)?'primary':'quiet')).join('')+'</nav>':''}</div></div>`;
 }
 function prepareInputs(){
   calendars(app);
@@ -361,11 +367,10 @@ export async function reload(){
         const root=app.querySelector?.('main');
         if(root && leadListCache?.url===currentUrl().href)requestAnimationFrame(()=>scrollTo(0,leadListCache.scroll));
       }
-      if(!publicPage && /^\/leads\/\d+$/.test(route) && leadListCache){
+      if(!publicPage && /^\/leads\/\d+$/.test(route)){
         const main=app.querySelector('main');
-        const backdrop=document.createElement('div');backdrop.className='leads-backdrop';backdrop.inert=true;backdrop.innerHTML=leadListCache.content;
-        main.before(backdrop);main.classList.add('record-drawer');
-        const back=document.createElement('button');back.type='button';back.className='button small';back.textContent='Back to leads';back.onclick=()=>go(leadListCache.route,true);main.prepend(back);
+        main.classList.add('record-page');
+        main.insertAdjacentHTML('afterbegin',link('Back to leads',leadListCache?.route??'/leads','small back-link'));
       }
       prepareLeadActions();prepareInputs();void loadPortrait();if(!publicPage&&user?.role==='admin')void loadBadge();}
   }catch(error){
@@ -376,7 +381,7 @@ export async function reload(){
   }
 }
 export async function go(url,replace=false){
-  if(path()==='/leads' && /^\/leads\/\d+/.test(url))leadListCache={url:currentUrl().href,route:'/leads'+routeSearch(),scroll:scrollY,content:app.querySelector('main').innerHTML};
+  if(path()==='/leads' && /^\/leads\/\d+/.test(url))leadListCache={url:currentUrl().href,route:'/leads'+routeSearch(),scroll:scrollY};
   else if(!url.startsWith('/leads'))leadListCache=null;
   history[replace?'replaceState':'pushState'](null,'',appUrl(url));
   await reload();

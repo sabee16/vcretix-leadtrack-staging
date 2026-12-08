@@ -236,7 +236,7 @@ async function detailView(id){
     history:stack(history),
     manage:stack(admin)
   };
-  const status='<div class="actions record-status">'+pill(lead.stage,true)+pill(lead.interest)+(lead.complete?'':pill('Details missing'))+(lead.review_state==='clear'?'':pill('Possible duplicate'))+'</div>';
+  const status='<div class="actions record-status">'+pill(lead.stage,true)+pill(lead.interest)+(lead.complete?'':pill('Details missing'))+(lead.review_state==='clear'?'':pill('Possible duplicate'))+(user.role==='admin'?'<button type="button" class="button danger" data-delete-lead="'+Number(id)+'" data-brand="'+esc(lead.brand)+'">Delete lead</button>':'')+'</div>';
   return heading(lead.brand,[lead.niche,lead.city].filter(Boolean).join(' · '))+stack(status,progressBar,nextStep,tabNav,content[active]);
 
 }

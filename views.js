@@ -192,6 +192,15 @@ async function detailView(id){
       element.parentElement.querySelector('[data-merge]')?.remove();
       element.after(preview);
     },'Preview merge');
+        const remove=form(
+      field('reason','Why are you removing this lead?',{required:true,full:true})+
+      '<p class="muted">The lead is hidden from all lists. It stays in the database so it can be restored.</p>',
+      async values=>{
+        if(!confirm('Remove "'+lead.brand+'"? Interns will no longer see it.'))return;
+        await api('leads/'+id+'/delete',values);
+        notify('Lead removed.');
+        await go('/leads',true);
+      },'Delete lead');
     admin=details('Assign or reassign',actionForm(lead,'assign','Save assignment',fields(
       field('assignee','Intern',{choices:peopleOptions(people,'Choose an intern'),required:true}),field('reason','Assignment reason',{required:true}))))+
       details('Preview duplicate merge',merge)+details('Review milestones',milestones.length?milestones.map(item=>details(item.kind,
